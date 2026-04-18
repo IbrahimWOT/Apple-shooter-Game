@@ -1,13 +1,13 @@
 """
 Apple Shooter v4 — Golden Hour Orchard Edition
-pip install pygame  then  python apple_shooter.py
+pip install pygame  then  python apple_shooter_fixed.py
 
 Controls:
   Hold LMB    -> Charge power
   Release LMB -> Fire
   1/2/3       -> Difficulty
   R           -> Restart
-  ESC         -> Quit
+  ESC         -> Back to menu   ← FIXED (was quitting the program)
 """
 
 import pygame, math, sys, random
@@ -30,12 +30,10 @@ DIFF = {
     3: dict(wind=0.10, ys=45, xs=28, gcd=7,  lbl="HARD",   shd=True ),
 }
 
-# ── Colour System: Golden Hour Orchard ───────────────────
 SKY_TOP   = ( 42,  36,  80)
 SKY_MID   = (140,  80, 140)
 SKY_HOR   = (230, 130,  60)
 SKY_GLOW  = (255, 190,  80)
-
 GR_TOP    = ( 72, 120,  48)
 GR_MID    = ( 55,  95,  35)
 GR_DARK   = ( 38,  65,  22)
@@ -44,14 +42,12 @@ MT_MID    = ( 55,  90,  55)
 TR_DARK   = ( 28,  72,  28)
 TR_MID    = ( 40, 100,  38)
 TR_LIGHT  = ( 58, 132,  48)
-
 SKIN      = (255, 213, 170)
 HAIR      = ( 70,  42,  18)
 SHIRT_A   = ( 52, 110, 185)
 SHIRT_T   = (185,  62,  40)
 PANTS     = ( 40,  52, 108)
 SHOES     = ( 32,  22,  12)
-
 APPLE_C   = (210,  38,  38)
 APPLE_SH  = (255, 120, 110)
 A_LEAF    = ( 42, 165,  42)
@@ -63,20 +59,17 @@ BOW_STR   = (225, 205, 160)
 AR_SHFT   = (185, 138,  72)
 AR_TIP    = (190, 185, 175)
 AR_FEAT   = (215,  92,  50)
-
-# UI text / panel colours (the key improvement)
-TH        = (255, 238, 180)   # heading: warm cream
-TB        = (210, 225, 195)   # body:    sage-cream
-TD        = (135, 155, 118)   # dim:     muted sage
-TA        = (255, 195,  50)   # accent:  amber
-TG        = (120, 220, 100)   # good:    fresh green
-TW        = (255, 165,  50)   # warn:    orange
-TR        = (230,  72,  72)   # danger:  red
+TH        = (255, 238, 180)
+TB        = (210, 225, 195)
+TD        = (135, 155, 118)
+TA        = (255, 195,  50)
+TG        = (120, 220, 100)
+TW        = (255, 165,  50)
+TR        = (230,  72,  72)
 SHLD      = (100, 185, 255)
 GUST_C    = (255, 158,  42)
 
 
-# ── Helpers ───────────────────────────────────────────────
 def lc(a, b, t):
     t = max(0.0, min(1.0, t))
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
@@ -102,7 +95,6 @@ def draw_panel(surf, x, y, w, h, fill=(18,40,18,210), border=(90,160,60,180), r=
     surf.blit(ps, (x, y))
 
 
-# ── Particle ──────────────────────────────────────────────
 class Particle:
     def __init__(self, x, y, col, sz=(3,7), sp=(2,6)):
         self.x, self.y = float(x), float(y)
@@ -148,7 +140,6 @@ class Popup:
         s.blit(sh2, (r.x+2, r.y+2)); s.blit(img, r)
 
 
-# ── Arrow ─────────────────────────────────────────────────
 class Arrow:
     LEN = 54
     def __init__(self, x, y, ang, spd, get_wind):
@@ -189,7 +180,6 @@ class Arrow:
             pygame.draw.line(s, AR_FEAT,(int(bx),int(by)),(int(fx),int(fy)),3)
 
 
-# ── Archer ────────────────────────────────────────────────
 class Archer:
     def __init__(self):
         self.x, self.y = AX, GY; self.ang = -0.3
@@ -258,7 +248,6 @@ class Archer:
         s.blit(f.render("PWR",True,TB),(bx2-1,by2+bh+6))
 
 
-# ── Target ────────────────────────────────────────────────
 class Target:
     CH=132; AR=15
     def __init__(self,diff,gold=False,ox=0):
@@ -311,7 +300,6 @@ class Target:
         for ex,da in ((x-8,-3),(x+8,3)):
             pygame.draw.line(s,HAIR,(ex-4,y-137),(ex+4,y-137+da),3)
         pygame.draw.ellipse(s,(30,10,10),(x-6,y-116,12,10))
-        # apple
         ax,ay=self.apple_c()
         ac=GOLD_A if self.gold else APPLE_C
         sh=GOLD_SH if self.gold else APPLE_SH
@@ -335,7 +323,6 @@ class Target:
             dsh(s,"SHIELD",f2,(150,205,255),x-lbl.get_width()//2,y-230)
 
 
-# ── Wind ──────────────────────────────────────────────────
 class Wind:
     def __init__(self,base,gust_cd):
         self.base=base; self.cur=base; self.gcd=gust_cd
@@ -364,26 +351,19 @@ class Wind:
         self.gtimer=0; self.gactive=False
 
 
-# ── Background ────────────────────────────────────────────
 def make_bg():
     surf=pygame.Surface((W,H))
     rng=random.Random(99)
-
-    # sky gradient
     for y in range(H):
         t=y/H
         if t<0.35:   col=lc(SKY_TOP, SKY_MID, t/0.35)
         elif t<0.65: col=lc(SKY_MID, SKY_HOR, (t-0.35)/0.30)
         else:        col=lc(SKY_HOR, SKY_GLOW,(t-0.65)/0.35)
         pygame.draw.line(surf,col,(0,y),(W,y))
-
-    # stars
     for _ in range(60):
         sx=rng.randint(0,W); sy=rng.randint(0,int(H*0.30))
         br=rng.randint(140,230)
         pygame.draw.circle(surf,(br,br,min(255,br+20)),(sx,sy),1)
-
-    # sun halo + disc
     sux,suy=180,115
     for r2,a2 in [(90,20),(72,38),(58,60)]:
         gs2=pygame.Surface((r2*2,r2*2),pygame.SRCALPHA)
@@ -396,35 +376,26 @@ def make_bg():
         pygame.draw.line(surf,(255,230,100),
             (int(sux+math.cos(a2)*r1),int(suy+math.sin(a2)*r1)),
             (int(sux+math.cos(a2)*r2),int(suy+math.sin(a2)*r2)),2)
-
-    # clouds
     for grp in [[(310,78,30),(340,68,40),(370,78,30)],
                 [(710,62,26),(742,52,36),(774,62,26)],
                 [(530,108,22),(555,100,28),(580,108,22)]]:
         for cx,cy,cr in grp:
             pygame.draw.circle(surf,(255,235,195),(cx,cy),cr)
             pygame.draw.circle(surf,(255,245,215),(cx-4,cy-4),max(1,cr-5))
-
-    # mountains
     mf=[(0,GY-70),(70,GY-200),(155,GY-135),(260,GY-255),(380,GY-175),
         (475,GY-225),(555,GY-145),(640,GY-185),(710,GY-95),(W,GY-70),(W,H),(0,H)]
     pygame.draw.polygon(surf,MT_FAR,mf)
     mm=[(0,GY-38),(110,GY-125),(230,GY-75),(340,GY-155),(445,GY-95),
         (525,GY-138),(625,GY-78),(705,GY-48),(W,GY-28),(W,H),(0,H)]
     pygame.draw.polygon(surf,MT_MID,mm)
-
-    # ground
     pygame.draw.rect(surf,GR_TOP, (0,GY-4,W,8))
     pygame.draw.rect(surf,GR_MID, (0,GY,  W,H-GY))
     pygame.draw.rect(surf,GR_DARK,(0,GY+68,W,H-GY-68))
-
-    # grass tufts
     for gx in range(0,W,13):
         hh=rng.randint(5,13); splay=rng.uniform(-0.4,0.4)
         col=rng.choice([(78,195,55),(62,170,44),(90,200,60)])
         pygame.draw.line(surf,col,(gx,GY),(int(gx+splay*hh),GY-hh),2)
         pygame.draw.line(surf,(52,148,36),(gx+5,GY),(int(gx+5+splay*hh),GY-hh+2),2)
-
     def apple_tree(tx,th,lr,n=5):
         tw=max(10,lr//4)
         pygame.draw.rect(surf,(110,72,32),(tx-tw//2,GY-th,tw,th))
@@ -444,13 +415,10 @@ def make_bg():
             pygame.draw.circle(surf,ac2,(ax2,ay2),7)
             pygame.draw.circle(surf,(255,120,110),(ax2-2,ay2-2),3)
             pygame.draw.line(surf,A_STEM,(ax2,ay2-7),(ax2+2,ay2-12),2)
-
     for bx3,bh3,blr3,bna3 in [(205,72,28,4),(252,68,25,3),(420,80,32,4),
                                 (468,74,28,3),(598,66,26,3),(952,76,30,4),
                                 (1005,72,27,3),(1060,68,25,3)]:
         apple_tree(bx3,bh3,blr3,bna3)
-
-    # fence
     fy=GY-38
     for fx in range(198,985,52):
         pygame.draw.rect(surf,(155,98,48),(fx,fy,9,38))
@@ -458,24 +426,17 @@ def make_bg():
         pygame.draw.rect(surf,(175,115,55),(fx-1,fy-4,11,5))
     pygame.draw.rect(surf,(178,112,58),(198,fy+5, 788,7))
     pygame.draw.rect(surf,(155, 98,48),(198,fy+18,788,7))
-
-    # big flanking trees
     apple_tree(192,135,55,8)
     apple_tree(958,130,52,8)
-
-    # fallen apples
     for _ in range(14):
         fx2=rng.randint(195,965); fy2=GY+rng.randint(6,32)
         ac3=rng.choice([APPLE_C,(195,50,30),(225,80,20)])
         pygame.draw.circle(surf,ac3,(fx2,fy2),5)
         pygame.draw.circle(surf,(255,120,110),(fx2-1,fy2-1),2)
-
-    # dirt path
     pygame.draw.ellipse(surf,(105,152,62),(AX-55,GY-3,110,14))
     return surf
 
 
-# ── Game ──────────────────────────────────────────────────
 class Game:
     def __init__(self):
         pygame.init()
@@ -514,13 +475,19 @@ class Game:
 
     def _setmsg(self,txt,dur=1.5): self.msg=txt; self.msgt=dur
 
+    # ── FIX 1: ESC goes to menu instead of quitting ──────────────────────────
     def handle_events(self):
         for ev in pygame.event.get():
-            if ev.type==pygame.QUIT: pygame.quit(); sys.exit()
+            if ev.type==pygame.QUIT:
+                pygame.quit(); sys.exit()          # red X still quits fully
             elif ev.type==pygame.KEYDOWN:
                 k=ev.key
-                if k==pygame.K_ESCAPE: pygame.quit(); sys.exit()
-                if k==pygame.K_r: self._reset(); self.state="playing"
+                if k==pygame.K_ESCAPE:
+                    # Go to menu instead of quitting
+                    self.state="menu"
+                    self.charging=False
+                if k==pygame.K_r:
+                    self._reset(); self.state="playing"
                 if k==pygame.K_1: self.diff=1
                 if k==pygame.K_2: self.diff=2
                 if k==pygame.K_3: self.diff=3
@@ -546,6 +513,7 @@ class Game:
         self.arrow=Arrow(bx,by,ang,spd,self.wind.get)
         self.shots+=1; self.arrows-=1
 
+    # ── FIX 2: Check out-of-arrows at the END of every update tick ───────────
     def update(self,dt):
         if self.state!="playing": return
         if self.charging: self.charge_t=min(self.charge_t+dt,CHARGE_T)
@@ -558,13 +526,20 @@ class Game:
         if self.msgt>0: self.msgt-=dt
         if self.arrow is not None:
             if self.arrow.alive:
-                self.arrow.update(); self._collide()
+                self.arrow.update()
+                self._collide()
             else:
-                self.arrow=None; self._check_empty()
+                # Arrow finished flying (went off-screen) — clear it
+                self.arrow=None
 
-    def _check_empty(self):
-        if self.arrows<=0 and(self.arrow is None or not self.arrow.alive):
-            self.state="outofarrows"
+        # Always check after any state change so the game ends reliably:
+        # - 0 arrows remaining
+        # - no arrow currently in flight
+        # - not already in an end state
+        if (self.arrows <= 0
+                and (self.arrow is None or not self.arrow.alive)
+                and self.state == "playing"):
+            self.state = "outofarrows"
 
     def _collide(self):
         if self.arrow is None or not self.arrow.alive: return
@@ -576,7 +551,7 @@ class Game:
                     self.arrow.alive=False; self.arrow=None
                     for _ in range(14): self.parts.append(Particle(tx2,ty2,SHLD,(2,5),(1,4)))
                     self._setmsg("SHIELD BLOCKED!",1.0); self.combo=0
-                    self._check_empty(); return
+                    return
                 self.arrow.alive=False; self.arrow=None
                 self.combo+=1; self.maxcombo=max(self.maxcombo,self.combo)
                 pts=(2 if tgt.gold else 1)*min(self.combo,5)
@@ -659,7 +634,6 @@ class Game:
             dtxt(self.screen,"GUST!",self.fXS,GUST_C,W//2-20,py2+38)
 
     def _draw_hud(self):
-        # Left panel — score
         draw_panel(self.screen,8,8,190,155,
                    fill=(10,26,10,208),border=(65,125,45,178),r=10)
         dsh(self.screen,f"{self.score}",self.fXL,TA,18,10,sc=(70,44,0),so=3)
@@ -676,8 +650,6 @@ class Game:
             dtxt(self.screen,f"Shots {self.shots}",self.fXS,TB,18,123)
         pygame.draw.line(self.screen,(65,125,45),(18,143),(188,143),1)
         dtxt(self.screen,f"Best: {self.hi_score}",self.fXS,TD,18,148)
-
-        # Right panel — arrows + difficulty
         draw_panel(self.screen,W-202,8,194,125,
                    fill=(10,20,35,208),border=(55,110,172,178),r=10)
         dc={1:TG,2:TA,3:TR}
@@ -685,7 +657,6 @@ class Game:
         ac=TG if self.arrows>3 else(TA if self.arrows>1 else TR)
         dsh(self.screen,f"{self.arrows}",self.fXL,ac,W-197,44,sc=(0,0,0),so=2)
         dtxt(self.screen,"ARROWS LEFT",self.fXS,TD,W-197,112)
-        # pip icons
         for i in range(min(self.arrows,10)):
             xi=W-197+i*17; yi=113
             pygame.draw.line(self.screen,AR_SHFT,(xi,yi+14),(xi,yi+4),2)
@@ -694,12 +665,11 @@ class Game:
             dtxt(self.screen,f"+{self.arrows-10}",self.fXS,TW,W-197+170,113)
         if self.maxcombo>1:
             dtxt(self.screen,f"best x{min(self.maxcombo,5)}",self.fXS,TD,W-197,94)
-
-        # Bottom hint bar
         draw_panel(self.screen,W//2-330,H-32,660,26,
                    fill=(10,24,10,188),border=(55,105,40,152),r=8)
+        # Updated hint to reflect ESC behaviour
         dtxt(self.screen,
-             "Hold to charge power  *  Release to fire  *  1/2/3 Difficulty  *  R Restart",
+             "Hold to charge  *  Release to fire  *  1/2/3 Difficulty  *  ESC Menu",
              self.fXS,TD,W//2,H-24,anchor="center")
 
     def _crosshair(self,mx,my,pwr):
@@ -736,7 +706,6 @@ class Game:
             dtxt(self.screen,icon,fi,col,cx2+26,ry)
             dtxt(self.screen,txt, self.fSM,TB,cx2+52,ry)
         pygame.draw.line(self.screen,(75,148,52),(cx2+30,cy2+318),(cx2+cw-30,cy2+318),1)
-        # difficulty selector
         diff_y=cy2+328
         for dk,dlbl,dcol in [(1,"1 = Easy",TG),(2,"2 = Medium",TA),(3,"3 = Hard",TR)]:
             dxi=cx2+42+(dk-1)*182
@@ -747,8 +716,10 @@ class Game:
                 self.screen.blit(ps3,(dxi-8,diff_y-4))
             dtxt(self.screen,dlbl,self.fSM,dcol if dk==self.diff else TD,dxi,diff_y)
         dsh(self.screen,"CLICK or ENTER to start",self.fMD,TG,W//2,cy2+374,anchor="center")
+        # Updated: show ESC hint only when coming back mid-game
+        dsh(self.screen,"ESC during game returns here",self.fXS,TD,W//2,cy2+404,anchor="center")
         if self.hi_score>0:
-            dsh(self.screen,f"High Score:  {self.hi_score}",self.fSM,TA,W//2,cy2+410,anchor="center")
+            dsh(self.screen,f"High Score:  {self.hi_score}",self.fSM,TA,W//2,cy2+424,anchor="center")
 
     def _endscreen(self,title,tcol,sub,extra):
         ov=pygame.Surface((W,H),pygame.SRCALPHA); ov.fill((8,4,4,198))
@@ -761,7 +732,6 @@ class Game:
         pygame.draw.line(self.screen,(*tcol,155),(cx2+30,cy2+88),(cx2+cw-30,cy2+88),1)
         dsh(self.screen,sub,  self.fMD,TH,W//2,cy2+100,anchor="center")
         dsh(self.screen,extra,self.fSM,TD,W//2,cy2+128,anchor="center")
-        # stats grid
         stats=[(f"Score",str(self.score),TA),(f"Shots",str(self.shots),TB),
                (f"Combo",f"x{min(self.maxcombo,5)}",TW),(f"Best",str(self.hi_score),TG)]
         cw4=cw//4
